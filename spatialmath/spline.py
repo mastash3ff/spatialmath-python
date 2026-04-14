@@ -18,6 +18,13 @@ from spatialmath.base.transforms3d import tranimate
 
 
 class SplineSE3(ABC):
+    """Abstract base class for SE(3) spline trajectories.
+
+    Subclasses implement ``__call__`` to evaluate the spline at a given time,
+    returning an :class:`~spatialmath.pose3d.SE3` pose.  Common visualization
+    and derivative methods are provided.
+    """
+
     def __init__(self) -> None:
         self.control_poses: SE3
 
@@ -134,6 +141,13 @@ class InterpSplineSE3(SplineSE3):
         return SE3.Rt(t=self.spline_xyz(t), R=self.spline_so3(t).as_matrix())
 
     def derivative(self, t: float) -> Twist3:
+        """Compute the instantaneous spatial velocity at time *t*.
+
+        :param t: time at which to evaluate the derivative
+        :type t: float
+        :return: twist representing the linear and angular velocity
+        :rtype: Twist3
+        """
         linear_vel = self.spline_xyz.derivative()(t)
         angular_vel = self.spline_so3(
             t, 1
@@ -221,18 +235,38 @@ class SplineFit:
         return self.spline, interpolation_indices
 
     def max_angular_error(self) -> float:
+        """Return the maximum angular error between the spline and input data.
+
+        :return: maximum angular distance (radians) over all input poses
+        :rtype: float
+        """
         return np.max(self.angular_errors())
 
     def angular_errors(self) -> List[float]:
+        """Return per-sample angular errors between the spline and input data.
+
+        :return: angular distance (radians) for each input pose
+        :rtype: list of float
+        """
         return [
             pose.angdist(self.spline(t))
             for pose, t in zip(self.pose_data, self.time_data)
         ]
 
     def max_euclidean_error(self) -> float:
+        """Return the maximum translational error between the spline and input data.
+
+        :return: maximum Euclidean distance (meters) over all input poses
+        :rtype: float
+        """
         return np.max(self.euclidean_errors())
 
     def euclidean_errors(self) -> List[float]:
+        """Return per-sample translational errors between the spline and input data.
+
+        :return: Euclidean distance (meters) for each input pose
+        :rtype: list of float
+        """
         return [
             np.linalg.norm(pose.t - self.spline(t).t)
             for pose, t in zip(self.pose_data, self.time_data)

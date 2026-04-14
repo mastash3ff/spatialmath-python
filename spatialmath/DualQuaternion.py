@@ -74,6 +74,13 @@ class DualQuaternion:
 
     @classmethod
     def Pure(cls, x: ArrayLike3) -> Self:
+        """Construct a pure dual quaternion from a translation vector.
+
+        :param x: 3D translation vector
+        :type x: array_like(3)
+        :return: dual quaternion with identity rotation and the given translation
+        :rtype: DualQuaternion
+        """
         x = base.getvector(x, 3)
         return cls(UnitQuaternion(), Quaternion.Pure(x))
 
